@@ -28,12 +28,13 @@ export const FILTERS: Array<{ id: FilterPreset; label: string }> = [
 export const EmptyHint: React.FC<{ text: string }> = ({ text }) => (
   <div
     style={{
-      padding: 12,
-      borderRadius: 6,
-      background: 'var(--bg-panel-alt)',
+      padding: 14,
+      borderRadius: 8,
+      background: 'rgba(255,255,255,0.025)',
+      border: '1px dashed var(--border)',
       fontSize: 12,
       color: 'var(--text-muted)',
-      lineHeight: 1.5,
+      lineHeight: 1.55,
     }}
   >
     {text}
@@ -95,12 +96,14 @@ export const SectionTitle: React.FC<{ title: string; icon?: React.ReactNode }> =
       display: 'flex',
       alignItems: 'center',
       gap: 6,
-      fontSize: 11,
+      fontSize: 10.5,
       fontWeight: 700,
+      letterSpacing: 0.6,
       color: 'var(--accent)',
       textTransform: 'uppercase',
-      paddingTop: 6,
-      borderTop: '1px solid var(--border)',
+      paddingTop: 10,
+      marginTop: 2,
+      borderTop: '1px solid var(--border-subtle)',
     }}
   >
     {icon}

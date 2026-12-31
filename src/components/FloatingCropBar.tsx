@@ -1,5 +1,5 @@
 import React from 'react';
-import { ZoomIn, ZoomOut } from 'lucide-react';
+import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { ComicPanel } from '../types/comic';
 import { toolBtnStyle } from './TopToolbar';
 
@@ -28,18 +28,21 @@ export const FloatingCropBar: React.FC<FloatingCropBarProps> = ({
         display: 'flex',
         alignItems: 'center',
         gap: 8,
-        padding: '7px 12px',
+        padding: '6px 12px',
         borderRadius: 999,
-        background: 'rgba(24, 26, 32, 0.94)',
-        border: '1px solid var(--accent)',
-        boxShadow: '0 10px 28px rgba(0,0,0,0.55)',
+        background: 'rgba(20, 23, 30, 0.88)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid rgba(245, 158, 11, 0.55)',
+        boxShadow: '0 12px 32px rgba(0,0,0,0.6)',
         fontSize: 12,
       }}
     >
-      <span style={{ color: 'var(--accent)', fontWeight: 700 }}>Crop Foto:</span>
+      <span style={{ color: 'var(--accent)', fontWeight: 700, paddingLeft: 2 }}>
+        Crop Foto
+      </span>
       <button
         onClick={() => onChangeScale(Math.max(0.2, +(scale - 0.15).toFixed(2)), true)}
-        style={toolBtnStyle(false)}
+        style={{ ...toolBtnStyle(false), height: 26, padding: '0 7px' }}
         title="Perkecil Foto"
       >
         <ZoomOut size={13} />
@@ -50,20 +53,24 @@ export const FloatingCropBar: React.FC<FloatingCropBarProps> = ({
         max={600}
         value={Math.round(scale * 100)}
         onChange={(e) => onChangeScale(Number(e.target.value) / 100, false)}
-        style={{ width: 120, accentColor: 'var(--accent)' }}
+        style={{ width: 130 }}
       />
       <button
         onClick={() => onChangeScale(Math.min(6, +(scale + 0.15).toFixed(2)), true)}
-        style={toolBtnStyle(false)}
+        style={{ ...toolBtnStyle(false), height: 26, padding: '0 7px' }}
         title="Perbesar Foto"
       >
         <ZoomIn size={13} />
       </button>
-      <span style={{ minWidth: 42, textAlign: 'center', fontWeight: 700 }}>
+      <span style={{ minWidth: 42, textAlign: 'center', fontWeight: 700, fontSize: 11.5 }}>
         {Math.round(scale * 100)}%
       </span>
-      <button onClick={onReset} style={toolBtnStyle(false)} title="Reset posisi & ukuran foto">
-        Reset
+      <button
+        onClick={onReset}
+        style={{ ...toolBtnStyle(false), height: 26, padding: '0 8px' }}
+        title="Reset posisi & ukuran foto"
+      >
+        <RotateCcw size={12} /> Reset
       </button>
     </div>
   );

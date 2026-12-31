@@ -207,20 +207,21 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </div>
             </div>
 
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, marginTop: 2 }}>
-              TEMPLATE HALAMAN
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 700, letterSpacing: 0.4, marginTop: 2 }}>
+              TEMPLATE HALAMAN ({LAYOUT_PRESETS.length})
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {LAYOUT_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
+                  className="studio-card"
                   onClick={() => onApplyLayout(preset)}
                   title={preset.description}
                   style={{
                     background: 'var(--bg-panel-alt)',
                     border: '1px solid var(--border)',
-                    borderRadius: 6,
+                    borderRadius: 8,
                     padding: 8,
                     cursor: 'pointer',
                     display: 'flex',
@@ -264,19 +265,20 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
         {tab === 'balloons' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>
-              PILIH BALON KATA &amp; CAPTION
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 700, letterSpacing: 0.4 }}>
+              BALON KATA &amp; CAPTION ({BALLOON_CATALOG.length})
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {BALLOON_CATALOG.map((item, i) => (
                 <button
                   key={i}
+                  className="studio-card"
                   onClick={() => onAddBalloon(item.kind, item.preset)}
                   style={{
-                    background: '#1e222b',
+                    background: '#1c202a',
                     border: '1px solid var(--border)',
-                    borderRadius: 7,
-                    padding: '6px 4px',
+                    borderRadius: 8,
+                    padding: '6px 4px 7px',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
@@ -386,13 +388,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 return (
                   <div
                     key={st.id}
+                    className="studio-card"
                     onClick={() => onApplyStyle(st)}
                     title={st.name}
                     style={{
                       position: 'relative',
-                      background: '#e5e7eb',
+                      background: 'linear-gradient(180deg, #eef2f7 0%, #dce3ee 100%)',
                       border: '1px solid var(--border)',
-                      borderRadius: 6,
+                      borderRadius: 8,
                       padding: '6px 4px',
                       cursor: 'pointer',
                       display: 'flex',

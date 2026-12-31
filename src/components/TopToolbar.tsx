@@ -67,118 +67,146 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   return (
     <header
       style={{
-        height: 50,
-        background: 'var(--bg-panel)',
+        height: 54,
+        background: 'linear-gradient(180deg, #1d212b 0%, #171a22 100%)',
         borderBottom: '1px solid var(--border)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         padding: '0 14px',
-        gap: 12,
+        gap: 10,
         flexShrink: 0,
+        boxShadow: '0 2px 10px rgba(0,0,0,0.28)',
+        zIndex: 20,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      {/* Brand */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 165 }}>
         <div
           style={{
-            width: 30,
-            height: 30,
-            borderRadius: 7,
-            background: 'var(--accent)',
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
             color: '#111',
             display: 'grid',
             placeItems: 'center',
-            fontWeight: 900,
+            boxShadow: '0 3px 10px rgba(245, 158, 11, 0.35)',
+            flexShrink: 0,
           }}
         >
-          <BookOpen size={17} />
+          <BookOpen size={17} strokeWidth={2.4} />
         </div>
-        <div>
-          <div style={{ fontWeight: 700, fontSize: 13 }}>PhyComic Studio</div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{projectTitle}</div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontWeight: 700, fontSize: 13, letterSpacing: -0.2 }}>
+            PhyComic Studio
+          </div>
+          <div
+            style={{
+              fontSize: 11,
+              color: 'var(--text-muted)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              maxWidth: 140,
+            }}
+          >
+            {projectTitle}
+          </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <button
-          onClick={() => onSetPanImageMode(false)}
-          style={toolBtnStyle(!panImageMode)}
-          title="Mode Pilih & Geser Elemen"
-        >
-          <MousePointer size={14} /> Pilih
-        </button>
-        <button
-          onClick={() => onSetPanImageMode(true)}
-          style={toolBtnStyle(panImageMode)}
-          title="Mode Geser Foto di Dalam Panel (atau tahan Alt)"
-        >
-          <Hand size={14} /> Geser Foto
-        </button>
+      {/* Center Tool Groups */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+        {/* Pointer / Pan Segmented Group */}
+        <div style={segmentGroupStyle}>
+          <button
+            onClick={() => onSetPanImageMode(false)}
+            style={segmentBtnStyle(!panImageMode)}
+            title="Mode Pilih & Geser Elemen"
+          >
+            <MousePointer size={13} /> Pilih
+          </button>
+          <button
+            onClick={() => onSetPanImageMode(true)}
+            style={segmentBtnStyle(panImageMode)}
+            title="Mode Geser & Zoom Foto di Dalam Panel (atau tahan Alt)"
+          >
+            <Hand size={13} /> Geser Foto
+          </button>
+        </div>
 
+        {/* Contextual Panel Edit Mode */}
         {selection?.type === 'panel' && (
-          <>
-            <div style={dividerStyle} />
+          <div style={segmentGroupStyle}>
             <button
               onClick={() => onSetPanelEditMode('resize')}
-              style={toolBtnStyle(panelEditMode === 'resize')}
+              style={segmentBtnStyle(panelEditMode === 'resize')}
             >
-              Resize Panel
+              Resize
             </button>
             <button
               onClick={() => onSetPanelEditMode('reshape')}
-              style={toolBtnStyle(panelEditMode === 'reshape')}
+              style={segmentBtnStyle(panelEditMode === 'reshape')}
             >
-              Tarik Sudut Panel
+              Tarik Sudut
             </button>
-          </>
+          </div>
         )}
 
+        {/* Contextual SFX Edit Mode */}
         {selection?.type === 'lettering' && (
-          <>
-            <div style={dividerStyle} />
+          <div style={segmentGroupStyle}>
             <button
               onClick={() => onSetSfxEditMode('resize')}
-              style={toolBtnStyle(sfxEditMode === 'resize')}
+              style={segmentBtnStyle(sfxEditMode === 'resize')}
             >
-              Resize Normal
+              Resize
             </button>
             <button
               onClick={() => onSetSfxEditMode('warp')}
-              style={toolBtnStyle(sfxEditMode === 'warp')}
+              style={segmentBtnStyle(sfxEditMode === 'warp')}
             >
-              Tarik Sudut Bebas
+              Tarik Sudut
             </button>
-          </>
+          </div>
         )}
 
-        <div style={dividerStyle} />
-
+        {/* Undo */}
         <button
           onClick={onUndo}
           disabled={!canUndo}
-          style={{ ...toolBtnStyle(false), opacity: canUndo ? 1 : 0.4 }}
+          style={{ ...toolBtnStyle(false), opacity: canUndo ? 1 : 0.38 }}
           title="Undo"
         >
-          <Undo2 size={14} /> Undo
+          <Undo2 size={14} />
         </button>
 
-        <div style={dividerStyle} />
+        {/* Zoom Segmented Group */}
+        <div style={segmentGroupStyle}>
+          <button onClick={onZoomOut} style={segmentBtnStyle(false)} title="Perkecil">
+            <ZoomOut size={13} />
+          </button>
+          <span
+            style={{
+              fontSize: 11.5,
+              minWidth: 42,
+              textAlign: 'center',
+              fontWeight: 600,
+              color: 'var(--text-main)',
+            }}
+          >
+            {Math.round(zoom * 100)}%
+          </span>
+          <button onClick={onZoomIn} style={segmentBtnStyle(false)} title="Perbesar">
+            <ZoomIn size={13} />
+          </button>
+          <button onClick={onFitHeight} style={segmentBtnStyle(false)} title="Tinggi Penuh">
+            <Maximize2 size={12} /> Fit
+          </button>
+        </div>
 
-        <button onClick={onZoomOut} style={toolBtnStyle(false)} title="Perkecil">
-          <ZoomOut size={14} />
-        </button>
-        <span style={{ fontSize: 12, minWidth: 44, textAlign: 'center', fontWeight: 600 }}>
-          {Math.round(zoom * 100)}%
-        </span>
-        <button onClick={onZoomIn} style={toolBtnStyle(false)} title="Perbesar">
-          <ZoomIn size={14} />
-        </button>
-        <button onClick={onFitHeight} style={toolBtnStyle(false)} title="Tinggi Penuh">
-          <Maximize2 size={13} /> Fit
-        </button>
-
-        <div style={dividerStyle} />
-
+        {/* Canvas Size Preset */}
         <select
           title="Ukuran Kanvas"
           value={
@@ -193,12 +221,13 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
             if (found) onResizePage(found.w, found.h);
           }}
           style={{
-            padding: '5px 8px',
-            borderRadius: 6,
+            height: 30,
+            padding: '0 8px',
+            borderRadius: 7,
             border: '1px solid var(--border)',
             background: 'var(--bg-panel-alt)',
             color: 'var(--text-main)',
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: 600,
             cursor: 'pointer',
           }}
@@ -214,6 +243,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         </select>
       </div>
 
+      {/* Right File & Export Actions */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <input
           ref={loadInputRef}
@@ -231,49 +261,69 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           style={toolBtnStyle(false)}
           title="Buka .phycomic.json atau Import .comiclife"
         >
-          <FolderOpen size={14} /> Buka / .comiclife
+          <FolderOpen size={13} /> Buka
         </button>
-        <button onClick={onSave} style={toolBtnStyle(false)}>
-          <Save size={14} /> Simpan
+        <button onClick={onSave} style={toolBtnStyle(false)} title="Simpan proyek (.phycomic.json)">
+          <Save size={13} /> Simpan
         </button>
         <button
           onClick={onExportPng}
           disabled={exporting}
           style={{
             ...toolBtnStyle(false),
-            background: 'var(--accent)',
+            background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
             color: '#111',
             fontWeight: 700,
             border: 'none',
+            boxShadow: '0 2px 8px rgba(245, 158, 11, 0.28)',
           }}
         >
-          <Download size={14} /> Export PNG
+          <Download size={13} /> Export PNG
         </button>
-        <button onClick={onPrintPdf} disabled={exporting} style={toolBtnStyle(false)}>
-          <Printer size={14} /> PDF
+        <button onClick={onPrintPdf} disabled={exporting} style={toolBtnStyle(false)} title="Cetak / Simpan PDF">
+          <Printer size={13} /> PDF
         </button>
       </div>
     </header>
   );
 };
 
-const dividerStyle: React.CSSProperties = {
-  width: 1,
-  height: 22,
-  background: 'var(--border)',
-  margin: '0 4px',
+const segmentGroupStyle: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 2,
+  padding: 2,
+  borderRadius: 8,
+  background: '#13161d',
+  border: '1px solid var(--border)',
 };
 
-export const toolBtnStyle = (active: boolean): React.CSSProperties => ({
-  display: 'flex',
+const segmentBtnStyle = (active: boolean): React.CSSProperties => ({
+  display: 'inline-flex',
   alignItems: 'center',
   gap: 5,
-  padding: '6px 10px',
+  height: 26,
+  padding: '0 9px',
   borderRadius: 6,
+  border: 'none',
+  background: active ? 'var(--accent-soft)' : 'transparent',
+  color: active ? 'var(--accent)' : 'var(--text-muted)',
+  cursor: 'pointer',
+  fontSize: 11.5,
+  fontWeight: 600,
+});
+
+export const toolBtnStyle = (active: boolean): React.CSSProperties => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 5,
+  height: 30,
+  padding: '0 10px',
+  borderRadius: 7,
   border: active ? '1px solid var(--accent)' : '1px solid var(--border)',
-  background: active ? 'rgba(245,158,11,0.16)' : 'var(--bg-panel-alt)',
+  background: active ? 'var(--accent-soft)' : 'var(--bg-panel-alt)',
   color: active ? 'var(--accent)' : 'var(--text-main)',
   cursor: 'pointer',
-  fontSize: 12,
+  fontSize: 11.5,
   fontWeight: 600,
 });

@@ -125,15 +125,15 @@ export function App() {
 
         <main
           ref={mainRef}
+          className="studio-canvas-area"
           style={{
             position: 'relative',
             flex: 1,
-            background: 'var(--canvas-bg)',
             overflow: 'auto',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
-            padding: 12,
+            padding: 16,
           }}
         >
           <ComicCanvas
