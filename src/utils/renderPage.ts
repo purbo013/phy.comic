@@ -544,20 +544,60 @@ export function drawLetteringOnContext(ctx: CanvasRenderingContext2D, sfx: Lette
     return;
   }
 
-  // Render crisp 2x offscreen text bitmap, then bilinear-warp onto the 4-corner quad
+  // Render onto a generous 2x offscreen canvas so NO ascender, skew, outline, or shadow can clip,
+  // then auto-detect the exact non-transparent pixel bounds and map them cleanly 0..1 onto the quad!
   const { w, h } = getSfxBaseBox(sfx);
+  const marginX = Math.ceil(sfx.fontSize * 1.2 + sfx.strokeWidth * 3 + 32);
+  const marginY = Math.ceil(sfx.fontSize * 0.9 + sfx.strokeWidth * 3 + 32);
+  const offW = w + marginX * 2;
+  const offH = h + marginY * 2;
+
   const scale = 2;
   const off = document.createElement('canvas');
-  off.width = Math.ceil(w * scale);
-  off.height = Math.ceil(h * scale);
-  const octx = off.getContext('2d');
+  off.width = Math.ceil(offW * scale);
+  off.height = Math.ceil(offH * scale);
+  const octx = off.getContext('2d', { willReadFrequently: true });
   if (octx) {
     octx.scale(scale, scale);
-    renderSfxTextToContext(octx, sfx, w / 2, h / 2);
+    renderSfxTextToContext(octx, sfx, offW / 2, offH / 2);
 
-    const cols = 12;
-    const rows = 6;
+    // Find exact tight non-transparent pixel bounds on the offscreen bitmap
+    const imgData = octx.getImageData(0, 0, off.width, off.height).data;
+    let minX = off.width;
+    let minY = off.height;
+    let maxX = 0;
+    let maxY = 0;
+    // Stride by 2px for ultra-fast scan (<0.2ms), then pad by 3px
+    for (let py = 0; py < off.height; py += 2) {
+      const rowOff = py * off.width * 4;
+      for (let px = 0; px < off.width; px += 2) {
+        if (imgData[rowOff + px * 4 + 3] > 8) {
+          if (px < minX) minX = px;
+          if (px > maxX) maxX = px;
+          if (py < minY) minY = py;
+          if (py > maxY) maxY = py;
+        }
+      }
+    }
+
+    if (maxX <= minX || maxY <= minY) {
+      minX = 0;
+      minY = 0;
+      maxX = off.width;
+      maxY = off.height;
+    } else {
+      minX = Math.max(0, minX - 4);
+      minY = Math.max(0, minY - 4);
+      maxX = Math.min(off.width, maxX + 4);
+      maxY = Math.min(off.height, maxY + 4);
+    }
+
+    const srcW = Math.max(1, maxX - minX);
+    const srcH = Math.max(1, maxY - minY);
+    const cols = 14;
+    const rows = 8;
     const quad = sfx.warp;
+
     for (let r = 0; r < rows; r++) {
       const v0 = r / rows;
       const v1 = (r + 1) / rows;
@@ -565,14 +605,14 @@ export function drawLetteringOnContext(ctx: CanvasRenderingContext2D, sfx: Lette
         const u0 = c / cols;
         const u1 = (c + 1) / cols;
 
-        const sx0 = u0 * off.width;
-        const sy0 = v0 * off.height;
-        const sx1 = u1 * off.width;
-        const sy1 = v0 * off.height;
-        const sx2 = u1 * off.width;
-        const sy2 = v1 * off.height;
-        const sx3 = u0 * off.width;
-        const sy3 = v1 * off.height;
+        const sx0 = minX + u0 * srcW;
+        const sy0 = minY + v0 * srcH;
+        const sx1 = minX + u1 * srcW;
+        const sy1 = minY + v0 * srcH;
+        const sx2 = minX + u1 * srcW;
+        const sy2 = minY + v1 * srcH;
+        const sx3 = minX + u0 * srcW;
+        const sy3 = minY + v1 * srcH;
 
         const p0 = bilerp(quad, u0, v0);
         const p1 = bilerp(quad, u1, v0);

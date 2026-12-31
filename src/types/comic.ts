@@ -58,6 +58,28 @@ export type PanelShape =
   | 'heart'
   | 'polygon';
 
+export type AnimationPreset =
+  | 'none'
+  | 'pop'
+  | 'fade'
+  | 'slide-up'
+  | 'slide-left'
+  | 'shake'
+  | 'float'
+  | 'pulse'
+  | 'impact'
+  | 'ken-burns-in'
+  | 'ken-burns-out'
+  | 'typewriter';
+
+export interface ElementAnimation {
+  preset: AnimationPreset;
+  delay: number; // seconds before starting
+  duration: number; // seconds
+  intensity?: number; // 10..100
+  loop?: boolean;
+}
+
 export interface ComicPanel {
   id: string;
   x: number;
@@ -83,6 +105,7 @@ export interface ComicPanel {
   shadow?: ShadowStyle;
   image?: PanelImage;
   filter: PanelFilter;
+  animation?: ElementAnimation;
 }
 
 export type BalloonKind =
@@ -168,6 +191,7 @@ export interface SpeechBalloon {
   // Shadow
   shadowEnabled?: boolean;
   shadow?: ShadowStyle;
+  animation?: ElementAnimation;
 }
 
 export interface Point2D {
@@ -205,6 +229,7 @@ export interface LetteringSFX {
   shadowColor: string;
   shadow?: ShadowStyle;
   warp?: WarpQuad; // 4-corner envelope warp offsets in local SFX coords
+  animation?: ElementAnimation;
 }
 
 export interface ComicPage {
@@ -212,6 +237,7 @@ export interface ComicPage {
   name: string;
   width: number;
   height: number;
+  durationSec?: number; // total motion-comic playback/export duration in seconds
   backgroundColor: string;
   backgroundType?: 'color' | 'gradient';
   backgroundGradientEnd?: string;

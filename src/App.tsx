@@ -5,6 +5,7 @@ import { InspectorPanel } from './components/InspectorPanel';
 import { LeftSidebar } from './components/LeftSidebar';
 import { TopToolbar } from './components/TopToolbar';
 import { useComicProject } from './hooks/useComicProject';
+import { exportPageAsVideo } from './utils/animationEngine';
 import {
   exportPageAsPng,
   loadProjectFile,
@@ -19,7 +20,27 @@ export function App() {
   const [sfxEditMode, setSfxEditMode] = useState<'resize' | 'warp'>('resize');
   const [panelEditMode, setPanelEditMode] = useState<'resize' | 'reshape'>('resize');
   const [exporting, setExporting] = useState<boolean>(false);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [playTimeSec, setPlayTimeSec] = useState<number | null>(null);
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!isPlaying) {
+      setPlayTimeSec(null);
+      return;
+    }
+    let rafId = 0;
+    const totalSec = Math.max(2, store.activePage.durationSec ?? 5);
+    const start = performance.now();
+    const tick = () => {
+      const elapsed = ((performance.now() - start) / 1000) % totalSec;
+      setPlayTimeSec(elapsed);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying, store.activePage.durationSec]);
 
   const fitToHeight = useCallback(() => {
     const el = mainRef.current;
@@ -61,6 +82,20 @@ export function App() {
     }
   };
 
+  const handleExportVideo = async () => {
+    setIsPlaying(false);
+    setVideoProgress(0);
+    try {
+      await exportPageAsVideo(store.project.title, store.activePage, (pct) =>
+        setVideoProgress(pct)
+      );
+    } catch (err) {
+      alert(`Gagal export video: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setVideoProgress(null);
+    }
+  };
+
   const handlePrintPdf = async () => {
     setExporting(true);
     try {
@@ -82,9 +117,12 @@ export function App() {
         canUndo={store.canUndo}
         zoom={zoom}
         exporting={exporting}
+        isPlaying={isPlaying}
+        videoProgress={videoProgress}
         onSetPanImageMode={setPanImageMode}
         onSetPanelEditMode={setPanelEditMode}
         onSetSfxEditMode={setSfxEditMode}
+        onTogglePlay={() => setIsPlaying((p) => !p)}
         onUndo={store.handleUndo}
         onZoomOut={() => setZoom((z) => Math.max(0.35, +(z - 0.1).toFixed(2)))}
         onZoomIn={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(2)))}
@@ -95,6 +133,7 @@ export function App() {
         onOpenFile={handleOpenFile}
         onSave={() => saveProjectJson(store.project)}
         onExportPng={handleExportPng}
+        onExportVideo={handleExportVideo}
         onPrintPdf={handlePrintPdf}
       />
 
@@ -143,6 +182,7 @@ export function App() {
             panImageMode={panImageMode}
             sfxEditMode={sfxEditMode}
             panelEditMode={panelEditMode}
+            playTimeSec={playTimeSec}
             onToggleSfxEditMode={() =>
               setSfxEditMode((m) => (m === 'resize' ? 'warp' : 'resize'))
             }

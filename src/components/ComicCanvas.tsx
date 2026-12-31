@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ComicPage, Point2D, SelectionTarget, WarpQuad } from '../types/comic';
+import { drawAnimatedPageOnContext } from '../utils/animationEngine';
 import { drawBalloonOnContext } from '../utils/balloonGeometry';
 import { drawSelectionOverlay } from '../utils/canvasOverlays';
 import {
@@ -18,6 +19,7 @@ interface ComicCanvasProps {
   panImageMode: boolean;
   sfxEditMode: 'resize' | 'warp';
   panelEditMode: 'resize' | 'reshape';
+  playTimeSec: number | null;
   onToggleSfxEditMode: () => void;
   onTogglePanelEditMode: () => void;
   onSelect: (target: SelectionTarget) => void;
@@ -114,6 +116,7 @@ export const ComicCanvas: React.FC<ComicCanvasProps> = ({
   panImageMode,
   sfxEditMode,
   panelEditMode,
+  playTimeSec,
   onToggleSfxEditMode,
   onTogglePanelEditMode,
   onSelect,
@@ -147,6 +150,12 @@ export const ComicCanvas: React.FC<ComicCanvasProps> = ({
     ctx.save();
     ctx.scale(dpr, dpr);
 
+    if (playTimeSec !== null) {
+      drawAnimatedPageOnContext(ctx, page, loadedImages, playTimeSec);
+      ctx.restore();
+      return;
+    }
+
     // Page paper + gradient + texture
     drawPageBackground(ctx, page);
 
@@ -177,7 +186,7 @@ export const ComicCanvas: React.FC<ComicCanvasProps> = ({
     drawSelectionOverlay(ctx, page, selection, panelEditMode, sfxEditMode);
 
     ctx.restore();
-  }, [page, loadedImages, selection, hoverPanelId, sfxEditMode, panelEditMode]);
+  }, [page, loadedImages, selection, hoverPanelId, sfxEditMode, panelEditMode, playTimeSec]);
 
   const toPageCoords = (e: React.MouseEvent) => {
     const rect = canvasRef.current!.getBoundingClientRect();

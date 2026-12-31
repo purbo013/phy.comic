@@ -2,12 +2,15 @@ import React, { useRef } from 'react';
 import {
   BookOpen,
   Download,
+  Film,
   FolderOpen,
   Hand,
   Maximize2,
   MousePointer,
+  Play,
   Printer,
   Save,
+  Square,
   Undo2,
   ZoomIn,
   ZoomOut,
@@ -25,9 +28,12 @@ interface TopToolbarProps {
   canUndo: boolean;
   zoom: number;
   exporting: boolean;
+  isPlaying: boolean;
+  videoProgress: number | null;
   onSetPanImageMode: (v: boolean) => void;
   onSetPanelEditMode: (m: 'resize' | 'reshape') => void;
   onSetSfxEditMode: (m: 'resize' | 'warp') => void;
+  onTogglePlay: () => void;
   onUndo: () => void;
   onZoomOut: () => void;
   onZoomIn: () => void;
@@ -36,6 +42,7 @@ interface TopToolbarProps {
   onOpenFile: (file: File) => void;
   onSave: () => void;
   onExportPng: () => void;
+  onExportVideo: () => void;
   onPrintPdf: () => void;
 }
 
@@ -49,9 +56,12 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   canUndo,
   zoom,
   exporting,
+  isPlaying,
+  videoProgress,
   onSetPanImageMode,
   onSetPanelEditMode,
   onSetSfxEditMode,
+  onTogglePlay,
   onUndo,
   onZoomOut,
   onZoomIn,
@@ -60,6 +70,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   onOpenFile,
   onSave,
   onExportPng,
+  onExportVideo,
   onPrintPdf,
 }) => {
   const loadInputRef = useRef<HTMLInputElement | null>(null);
@@ -172,6 +183,21 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           </div>
         )}
 
+        {/* Play / Stop Motion Comic Preview */}
+        <button
+          onClick={onTogglePlay}
+          style={{
+            ...toolBtnStyle(isPlaying),
+            background: isPlaying ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.16)',
+            borderColor: isPlaying ? '#ef4444' : '#10b981',
+            color: isPlaying ? '#fca5a5' : '#34d399',
+          }}
+          title="Putar / Hentikan Preview Animasi Motion Comic"
+        >
+          {isPlaying ? <Square size={12} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
+          {isPlaying ? 'Stop' : 'Play'}
+        </button>
+
         {/* Undo */}
         <button
           onClick={onUndo}
@@ -279,6 +305,18 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           }}
         >
           <Download size={13} /> Export PNG
+        </button>
+        <button
+          onClick={onExportVideo}
+          disabled={exporting || videoProgress !== null}
+          style={{
+            ...toolBtnStyle(videoProgress !== null),
+            borderColor: '#38bdf8',
+            color: '#7dd3fc',
+          }}
+          title="Export animasi halaman menjadi file video .webm"
+        >
+          <Film size={13} /> {videoProgress !== null ? `${videoProgress}%` : 'Video'}
         </button>
         <button onClick={onPrintPdf} disabled={exporting} style={toolBtnStyle(false)} title="Cetak / Simpan PDF">
           <Printer size={13} /> PDF

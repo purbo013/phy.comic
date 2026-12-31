@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, FileText, Palette, Ruler, Trash2, Type } from 'lucide-react';
+import { Copy, FileText, Film, Palette, Ruler, Trash2, Type } from 'lucide-react';
 import {
   ComicPage,
   ComicPanel,
@@ -8,6 +8,7 @@ import {
   ShadowStyle,
   SpeechBalloon,
 } from '../types/comic';
+import { AnimationTab } from './inspector/AnimationTab';
 import { GraphicTab } from './inspector/GraphicTab';
 import { miniBtnStyle } from './inspector/InspectorControls';
 import { MetricsTab } from './inspector/MetricsTab';
@@ -27,7 +28,7 @@ interface InspectorPanelProps {
   onSplitPanel: (dir: 'v' | 'h') => void;
 }
 
-type InspectorTab = 'graphic' | 'text' | 'metrics' | 'page';
+type InspectorTab = 'graphic' | 'text' | 'metrics' | 'motion' | 'page';
 
 const DEFAULT_SHADOW: ShadowStyle = {
   enabled: true,
@@ -142,7 +143,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
+          gridTemplateColumns: 'repeat(5, 1fr)',
           borderBottom: '1px solid var(--border)',
           background: 'var(--bg-panel-alt)',
         }}
@@ -152,6 +153,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             { id: 'graphic', label: 'Graphic', icon: Palette },
             { id: 'text', label: 'Text', icon: Type },
             { id: 'metrics', label: 'Metrics', icon: Ruler },
+            { id: 'motion', label: 'Motion', icon: Film },
             { id: 'page', label: 'Foto/Hal', icon: FileText },
           ] as const
         ).map((item) => {
@@ -260,6 +262,19 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             updateSfx={updateSfx}
             onSplitPanel={onSplitPanel}
             onReorderSelected={onReorderSelected}
+          />
+        )}
+        {tab === 'motion' && (
+          <AnimationTab
+            page={page}
+            selection={selection}
+            selectedPanel={selectedPanel}
+            selectedBalloon={selectedBalloon}
+            selectedSfx={selectedSfx}
+            onUpdatePage={onUpdatePage}
+            updatePanel={updatePanel}
+            updateBalloon={updateBalloon}
+            updateSfx={updateSfx}
           />
         )}
         {tab === 'page' && (
