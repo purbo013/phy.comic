@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createBalloonFromPreset } from '../data/balloonFactory';
 import {
   buildPanelsFromPreset,
@@ -21,13 +21,27 @@ import {
 } from '../types/comic';
 
 const CUSTOM_STYLES_KEY = 'phycomic_custom_styles';
+const AUTOSAVE_KEY = 'phycomic_autosave_v1';
 
 export function useComicProject() {
-  const [project, setProject] = useState<ComicProject>(() => ({
-    title: 'Komik Baru Saya',
-    pages: [createStarterPage()],
-  }));
+  const [project, setProject] = useState<ComicProject>(() => {
+    try {
+      const saved = localStorage.getItem(AUTOSAVE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as ComicProject;
+        if (parsed?.pages?.length) return parsed;
+      }
+    } catch {
+      // fallback to starter page
+    }
+    return {
+      title: 'Komik Baru Saya',
+      pages: [createStarterPage()],
+    };
+  });
   const [history, setHistory] = useState<ComicProject[]>([]);
+  const [future, setFuture] = useState<ComicProject[]>([]);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'saved' | 'skipped'>('saved');
   const [activePageId, setActivePageId] = useState<string>(() => project.pages[0].id);
   const [selection, setSelection] = useState<SelectionTarget>(null);
   const [customStyles, setCustomStyles] = useState<LetteringStylePreset[]>(() => {
@@ -38,6 +52,19 @@ export function useComicProject() {
       return [];
     }
   });
+
+  // Debounced auto-save to localStorage (gracefully skips if large base64 photos exceed quota)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(project));
+        setAutoSaveStatus('saved');
+      } catch {
+        setAutoSaveStatus('skipped');
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [project]);
 
   const activePage =
     project.pages.find((p) => p.id === activePageId) ?? project.pages[0];
@@ -73,7 +100,8 @@ export function useComicProject() {
   ) => {
     setProject((prev) => {
       if (recordHistory) {
-        setHistory((h) => [...h.slice(-24), prev]);
+        setHistory((h) => [...h.slice(-29), prev]);
+        setFuture([]);
       }
       return updater(prev);
     });
@@ -84,17 +112,104 @@ export function useComicProject() {
     setActivePageId(next.pages[0].id);
     setSelection(null);
     setHistory([]);
+    setFuture([]);
+  };
+
+  const handleNewProject = () => {
+    if (!window.confirm('Buat proyek komik baru? Perubahan yang belum disimpan ke file akan direset.')) {
+      return;
+    }
+    const fresh: ComicProject = {
+      title: 'Komik Baru Saya',
+      pages: [createStarterPage()],
+    };
+    replaceProject(fresh);
   };
 
   const handleUndo = () => {
     if (history.length === 0) return;
     const last = history[history.length - 1];
     setHistory((h) => h.slice(0, -1));
+    setFuture((f) => [project, ...f.slice(0, 29)]);
     setProject(last);
     if (!last.pages.some((p) => p.id === activePageId)) {
       setActivePageId(last.pages[0].id);
     }
     setSelection(null);
+  };
+
+  const handleRedo = () => {
+    if (future.length === 0) return;
+    const next = future[0];
+    setFuture((f) => f.slice(1));
+    setHistory((h) => [...h.slice(-29), project]);
+    setProject(next);
+    if (!next.pages.some((p) => p.id === activePageId)) {
+      setActivePageId(next.pages[0].id);
+    }
+    setSelection(null);
+  };
+
+  const handleDeleteSelected = () => {
+    if (!selection) return;
+    if (selection.type === 'panel') {
+      updateActivePage((prev) => ({
+        ...prev,
+        panels: prev.panels.filter((p) => p.id !== selection.id),
+      }));
+    } else if (selection.type === 'balloon') {
+      updateActivePage((prev) => ({
+        ...prev,
+        balloons: prev.balloons.filter((b) => b.id !== selection.id),
+      }));
+    } else if (selection.type === 'lettering') {
+      updateActivePage((prev) => ({
+        ...prev,
+        letterings: prev.letterings.filter((s) => s.id !== selection.id),
+      }));
+    }
+    setSelection(null);
+  };
+
+  const handleNudgeSelected = (dx: number, dy: number) => {
+    if (!selection) return;
+    updateActivePage((prev) => {
+      if (selection.type === 'panel') {
+        return {
+          ...prev,
+          panels: prev.panels.map((p) =>
+            p.id === selection.id ? { ...p, x: p.x + dx, y: p.y + dy } : p
+          ),
+        };
+      }
+      if (selection.type === 'balloon') {
+        return {
+          ...prev,
+          balloons: prev.balloons.map((b) =>
+            b.id === selection.id
+              ? {
+                  ...b,
+                  x: b.x + dx,
+                  y: b.y + dy,
+                  tailX: b.tailX + dx,
+                  tailY: b.tailY + dy,
+                  extraTails: b.extraTails?.map((et) => ({
+                    ...et,
+                    x: et.x + dx,
+                    y: et.y + dy,
+                  })),
+                }
+              : b
+          ),
+        };
+      }
+      return {
+        ...prev,
+        letterings: prev.letterings.map((s) =>
+          s.id === selection.id ? { ...s, x: s.x + dx, y: s.y + dy } : s
+        ),
+      };
+    }, false);
   };
 
   const updateActivePage = (
@@ -502,13 +617,19 @@ export function useComicProject() {
     setSelection,
     setActivePageId,
     canUndo: history.length > 0,
+    canRedo: future.length > 0,
+    autoSaveStatus,
     selectedPanelWithImage,
     projectImages,
     allLetteringStyles,
     commitProject,
     replaceProject,
     updateActivePage,
+    handleNewProject,
     handleUndo,
+    handleRedo,
+    handleDeleteSelected,
+    handleNudgeSelected,
     handleApplyLayout,
     handleAddCustomGrid,
     handleSplitPanel,

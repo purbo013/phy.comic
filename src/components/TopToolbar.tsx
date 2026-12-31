@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import {
   BookOpen,
   Download,
+  FilePlus2,
   Film,
   FolderOpen,
   Hand,
@@ -9,6 +10,7 @@ import {
   MousePointer,
   Play,
   Printer,
+  Redo2,
   Save,
   Square,
   Undo2,
@@ -26,6 +28,7 @@ interface TopToolbarProps {
   panelEditMode: 'resize' | 'reshape';
   sfxEditMode: 'resize' | 'warp';
   canUndo: boolean;
+  canRedo: boolean;
   zoom: number;
   exporting: boolean;
   isPlaying: boolean;
@@ -34,7 +37,9 @@ interface TopToolbarProps {
   onSetPanelEditMode: (m: 'resize' | 'reshape') => void;
   onSetSfxEditMode: (m: 'resize' | 'warp') => void;
   onTogglePlay: () => void;
+  onNewProject: () => void;
   onUndo: () => void;
+  onRedo: () => void;
   onZoomOut: () => void;
   onZoomIn: () => void;
   onFitHeight: () => void;
@@ -54,6 +59,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   panelEditMode,
   sfxEditMode,
   canUndo,
+  canRedo,
   zoom,
   exporting,
   isPlaying,
@@ -62,7 +68,9 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   onSetPanelEditMode,
   onSetSfxEditMode,
   onTogglePlay,
+  onNewProject,
   onUndo,
+  onRedo,
   onZoomOut,
   onZoomIn,
   onFitHeight,
@@ -198,15 +206,25 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           {isPlaying ? 'Stop' : 'Play'}
         </button>
 
-        {/* Undo */}
-        <button
-          onClick={onUndo}
-          disabled={!canUndo}
-          style={{ ...toolBtnStyle(false), opacity: canUndo ? 1 : 0.38 }}
-          title="Undo"
-        >
-          <Undo2 size={14} />
-        </button>
+        {/* Undo / Redo */}
+        <div style={segmentGroupStyle}>
+          <button
+            onClick={onUndo}
+            disabled={!canUndo}
+            style={{ ...segmentBtnStyle(false), opacity: canUndo ? 1 : 0.35 }}
+            title="Undo (Ctrl+Z)"
+          >
+            <Undo2 size={13} />
+          </button>
+          <button
+            onClick={onRedo}
+            disabled={!canRedo}
+            style={{ ...segmentBtnStyle(false), opacity: canRedo ? 1 : 0.35 }}
+            title="Redo (Ctrl+Y)"
+          >
+            <Redo2 size={13} />
+          </button>
+        </div>
 
         {/* Zoom Segmented Group */}
         <div style={segmentGroupStyle}>
@@ -282,6 +300,13 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           }}
           style={{ display: 'none' }}
         />
+        <button
+          onClick={onNewProject}
+          style={toolBtnStyle(false)}
+          title="Buat Proyek Baru"
+        >
+          <FilePlus2 size={13} /> Baru
+        </button>
         <button
           onClick={() => loadInputRef.current?.click()}
           style={toolBtnStyle(false)}

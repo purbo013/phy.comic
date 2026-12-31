@@ -59,6 +59,59 @@ export function App() {
     return () => window.removeEventListener('resize', fitToHeight);
   }, [fitToHeight]);
 
+  // Global keyboard shortcuts (Ctrl+Z/Y, Ctrl+D, Delete, Arrow nudge, Esc, Space Play)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTyping) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) store.handleRedo();
+        else store.handleUndo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        store.handleRedo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        store.handleDuplicateSelected();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (store.selection) {
+          e.preventDefault();
+          store.handleDeleteSelected();
+        }
+      } else if (e.key === 'Escape') {
+        store.setSelection(null);
+        setIsPlaying(false);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        setIsPlaying((p) => !p);
+      } else if (
+        store.selection &&
+        (e.key === 'ArrowUp' ||
+          e.key === 'ArrowDown' ||
+          e.key === 'ArrowLeft' ||
+          e.key === 'ArrowRight')
+      ) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        if (e.key === 'ArrowUp') store.handleNudgeSelected(0, -step);
+        else if (e.key === 'ArrowDown') store.handleNudgeSelected(0, step);
+        else if (e.key === 'ArrowLeft') store.handleNudgeSelected(-step, 0);
+        else if (e.key === 'ArrowRight') store.handleNudgeSelected(step, 0);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [store]);
+
   const handleOpenFile = async (file: File) => {
     try {
       const { project: loaded, warnings } = await loadProjectFile(file);
@@ -115,6 +168,7 @@ export function App() {
         panelEditMode={panelEditMode}
         sfxEditMode={sfxEditMode}
         canUndo={store.canUndo}
+        canRedo={store.canRedo}
         zoom={zoom}
         exporting={exporting}
         isPlaying={isPlaying}
@@ -123,7 +177,9 @@ export function App() {
         onSetPanelEditMode={setPanelEditMode}
         onSetSfxEditMode={setSfxEditMode}
         onTogglePlay={() => setIsPlaying((p) => !p)}
+        onNewProject={store.handleNewProject}
         onUndo={store.handleUndo}
+        onRedo={store.handleRedo}
         onZoomOut={() => setZoom((z) => Math.max(0.35, +(z - 0.1).toFixed(2)))}
         onZoomIn={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(2)))}
         onFitHeight={fitToHeight}
@@ -244,6 +300,47 @@ export function App() {
           onSplitPanel={store.handleSplitPanel}
         />
       </div>
+
+      {/* Bottom Studio Status Bar */}
+      <footer
+        style={{
+          height: 26,
+          background: '#14171f',
+          borderTop: '1px solid var(--border)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '0 14px',
+          fontSize: 11,
+          color: 'var(--text-muted)',
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span>
+            Kanvas: <strong style={{ color: 'var(--text-main)' }}>{store.activePage.width}×{store.activePage.height}px</strong>
+          </span>
+          <span>
+            {store.activePage.panels.length} Panel • {store.activePage.balloons.length} Balon • {store.activePage.letterings.length} SFX
+          </span>
+          <span style={{ color: store.autoSaveStatus === 'saved' ? '#34d399' : '#fbbf24' }}>
+            {store.autoSaveStatus === 'saved'
+              ? '● Tersimpan otomatis'
+              : '● Foto besar — gunakan tombol Simpan'}
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span>Double-klik teks untuk edit cepat</span>
+          <span>•</span>
+          <span>Del: Hapus</span>
+          <span>•</span>
+          <span>Ctrl+Z/Y: Undo/Redo</span>
+          <span>•</span>
+          <span>Ctrl+D: Duplikat</span>
+          <span>•</span>
+          <span>Space: Play</span>
+        </div>
+      </footer>
     </div>
   );
 }

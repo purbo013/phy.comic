@@ -127,6 +127,15 @@ export const ComicCanvas: React.FC<ComicCanvasProps> = ({
   const [loadedImages, setLoadedImages] = useState<Map<string, HTMLImageElement>>(new Map());
   const [drag, setDrag] = useState<DragState | null>(null);
   const [hoverPanelId, setHoverPanelId] = useState<string | null>(null);
+  const [inlineEdit, setInlineEdit] = useState<{
+    type: 'balloon' | 'lettering';
+    id: string;
+    value: string;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -882,9 +891,81 @@ export const ComicCanvas: React.FC<ComicCanvasProps> = ({
     }
   };
 
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    if (playTimeSec !== null) return;
+    const { x, y } = toPageCoords(e);
+
+    // Check SFX first
+    for (let i = page.letterings.length - 1; i >= 0; i--) {
+      const s = page.letterings[i];
+      const quad = getSfxQuad(s);
+      const minX = Math.min(quad.tl.x, quad.tr.x, quad.br.x, quad.bl.x);
+      const maxX = Math.max(quad.tl.x, quad.tr.x, quad.br.x, quad.bl.x);
+      const minY = Math.min(quad.tl.y, quad.tr.y, quad.br.y, quad.bl.y);
+      const maxY = Math.max(quad.tl.y, quad.tr.y, quad.br.y, quad.bl.y);
+      const rad = (-s.rotation * Math.PI) / 180;
+      const dx = x - s.x;
+      const dy = y - s.y;
+      const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+      const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+      if (lx >= minX && lx <= maxX && ly >= minY && ly <= maxY) {
+        onSelect({ type: 'lettering', id: s.id });
+        setInlineEdit({
+          type: 'lettering',
+          id: s.id,
+          value: String(s.text ?? ''),
+          left: (s.x - 110) * zoom,
+          top: (s.y - 24) * zoom,
+          width: Math.max(160, 220 * zoom),
+          height: 44,
+        });
+        return;
+      }
+    }
+
+    // Check Balloons
+    for (let i = page.balloons.length - 1; i >= 0; i--) {
+      const b = page.balloons[i];
+      if (x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height) {
+        onSelect({ type: 'balloon', id: b.id });
+        setInlineEdit({
+          type: 'balloon',
+          id: b.id,
+          value: b.text,
+          left: b.x * zoom,
+          top: b.y * zoom,
+          width: Math.max(150, b.width * zoom),
+          height: Math.max(64, b.height * zoom),
+        });
+        return;
+      }
+    }
+  };
+
+  const commitInlineEdit = () => {
+    if (!inlineEdit) return;
+    const { type, id, value } = inlineEdit;
+    onUpdatePage((prev) => {
+      if (type === 'balloon') {
+        return {
+          ...prev,
+          balloons: prev.balloons.map((b) => (b.id === id ? { ...b, text: value } : b)),
+        };
+      }
+      return {
+        ...prev,
+        letterings: prev.letterings.map((s) =>
+          s.id === id ? { ...s, text: value || 'SFX!' } : s
+        ),
+      };
+    });
+    setInlineEdit(null);
+  };
+
   return (
     <div
       style={{
+        position: 'relative',
         width: page.width * zoom,
         height: page.height * zoom,
         boxShadow: '0 24px 60px rgba(0,0,0,0.65)',
@@ -899,6 +980,7 @@ export const ComicCanvas: React.FC<ComicCanvasProps> = ({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onDoubleClick={handleDoubleClick}
         onWheel={handleWheel}
         onDragOver={handleDragOver}
         onDragLeave={() => setHoverPanelId(null)}
@@ -910,6 +992,46 @@ export const ComicCanvas: React.FC<ComicCanvasProps> = ({
           cursor: panImageMode ? 'grab' : drag ? 'grabbing' : 'default',
         }}
       />
+
+      {inlineEdit && (
+        <textarea
+          autoFocus
+          value={inlineEdit.value}
+          onChange={(e) =>
+            setInlineEdit((prev) => (prev ? { ...prev, value: e.target.value } : null))
+          }
+          onBlur={commitInlineEdit}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              setInlineEdit(null);
+            } else if (
+              (e.key === 'Enter' && inlineEdit.type === 'lettering') ||
+              (e.key === 'Enter' && (e.ctrlKey || e.metaKey))
+            ) {
+              e.preventDefault();
+              commitInlineEdit();
+            }
+          }}
+          style={{
+            position: 'absolute',
+            left: Math.max(4, Math.min(page.width * zoom - inlineEdit.width - 4, inlineEdit.left)),
+            top: Math.max(4, Math.min(page.height * zoom - inlineEdit.height - 4, inlineEdit.top)),
+            width: inlineEdit.width,
+            height: inlineEdit.height,
+            zIndex: 30,
+            padding: 8,
+            borderRadius: 8,
+            border: '2px solid var(--accent)',
+            background: 'rgba(15, 18, 25, 0.94)',
+            color: '#ffffff',
+            fontSize: 13,
+            fontWeight: 600,
+            textAlign: 'center',
+            resize: 'none',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.65)',
+          }}
+        />
+      )}
     </div>
   );
 };
